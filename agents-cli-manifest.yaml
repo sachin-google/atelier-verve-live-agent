@@ -1,0 +1,21 @@
+name: "atelier-verve-live-agent"
+acli_version: "1.19.0"
+agent_directory: "app"
+region: "us-central1"
+base_template: "adk_python"
+generated_at: "2026-12-25T21:12:00+00:00"
+language: "python"
+framework: "google-adk"
+create_params:
+  root_agent_name: "stylist_coordinator"
+  app_name: "app"
+  deployment_target: "cloud_run"
+  session_type: "agent_platform_sessions"
+  cicd_runner: "github_actions"
+  is_a2a: false
+  agent_gateway: false
+  agent_guidance_filename: "AGENTS.md"
+  agent_runtime:
+    identity_default: "service_account"
+  cloud_run:
+    identity_default: "service_account"

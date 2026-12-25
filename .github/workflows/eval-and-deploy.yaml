@@ -1,0 +1,140 @@
+name: Live ADK Eval & Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: "Build and deploy to Cloud Run after the live ADK eval gate passes"
+        type: boolean
+        default: false
+      seed_catalog:
+        description: "Re-seed Firestore catalog embeddings after deploy"
+        type: boolean
+        default: false
+      region:
+        description: "Google Cloud region"
+        type: string
+        default: "us-central1"
+      service_name:
+        description: "Cloud Run service name"
+        type: string
+        default: "atelier-verve-live-agent"
+      firestore_database:
+        description: "Dedicated Firestore Native database ID"
+        type: string
+        default: "atelier-verve"
+      num_runs:
+        description: "Number of ADK eval runs per golden case"
+        type: string
+        default: "1"
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  live-eval-gate:
+    name: Live ADK Golden-Dataset Evaluation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud (WIF)
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_CICD_SERVICE_ACCOUNT }}
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.12.1"
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --python 3.12 --frozen --all-extras --dev
+
+      - name: Run live ADK evaluation suite
+        env:
+          GOOGLE_CLOUD_PROJECT: ${{ secrets.GCP_PROJECT_ID }}
+          GOOGLE_CLOUD_LOCATION: global
+          GOOGLE_GENAI_USE_ENTERPRISE: "true"
+          STORAGE_BACKEND: sqlite
+          SESSION_BACKEND: database
+          MEMORY_BACKEND: sqlite
+          EMBEDDING_MODE: vertex
+          AUTH_REQUIRED: "false"
+        run: |
+          uv run python evals/run_eval.py \
+            --num-runs "${{ inputs.num_runs }}" \
+            --output-dir eval_results
+
+      - name: Upload evaluation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: adk-eval-results-${{ github.run_id }}
+          path: eval_results/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  deploy-cloud-run:
+    name: Build, Deploy & Seed (Cloud Run)
+    needs: live-eval-gate
+    if: ${{ inputs.deploy }}
+    runs-on: ubuntu-latest
+    env:
+      PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+      REGION: ${{ inputs.region }}
+      SERVICE_NAME: ${{ inputs.service_name }}
+      IMAGE_URI: ${{ inputs.region }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/atelier-verve/${{ inputs.service_name }}:${{ github.sha }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud (WIF)
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_CICD_SERVICE_ACCOUNT }}
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+        with:
+          project_id: ${{ env.PROJECT_ID }}
+
+      - name: Build and push image via Cloud Build
+        run: |
+          gcloud builds submit \
+            --project="${PROJECT_ID}" \
+            --region="${REGION}" \
+            --tag="${IMAGE_URI}" \
+            .
+
+      - name: Deploy new revision to Cloud Run
+        run: |
+          gcloud run deploy "${SERVICE_NAME}" \
+            --project="${PROJECT_ID}" \
+            --region="${REGION}" \
+            --image="${IMAGE_URI}" \
+            --quiet
+
+      - name: Install uv (for catalog seeding)
+        if: ${{ inputs.seed_catalog }}
+        uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.12.1"
+
+      - name: Seed Firestore vector catalog
+        if: ${{ inputs.seed_catalog }}
+        env:
+          GOOGLE_CLOUD_PROJECT: ${{ env.PROJECT_ID }}
+          GOOGLE_GENAI_USE_ENTERPRISE: "true"
+          STORAGE_BACKEND: firestore
+          FIRESTORE_DATABASE: ${{ inputs.firestore_database }}
+          EMBEDDING_MODE: vertex
+          EMBEDDING_LOCATION: ${{ env.REGION }}
+        run: |
+          uv sync --python 3.12 --frozen --no-dev
+          uv run python scripts/seed_catalog.py --force --verify-query "black tie wedding"

@@ -1,0 +1,16 @@
+metrics_to_run:
+  - custom_response_quality
+  - agent_turn_count
+
+# Fail `agents-cli eval run` (exit 1) when mean quality falls below 4.0 / 5.0.
+thresholds:
+  custom_response_quality: 4
+
+custom_metrics:
+  - name: custom_response_quality
+    custom_function_file: response_quality.py
+  - name: agent_turn_count
+    custom_function: |
+      def evaluate(instance):
+          turns = (instance.get("agent_data") or {}).get("turns", [])
+          return {"score": len(turns)}

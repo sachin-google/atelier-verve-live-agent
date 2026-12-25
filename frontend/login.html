@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In — Atelier Verve • Live Personal Stylist</title>
+  <meta
+    name="description"
+    content="Private access to Atelier Verve, a synthetic luxury personal stylist demo powered by Google ADK and Gemini 3.8 Live Avatar."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --bg-canvas: #f7f4ef;
+      --bg-surface: #ffffff;
+      --text-primary: #171614;
+      --text-secondary: #5c574f;
+      --text-muted: #8a8378;
+      --accent-bronze: #946b42;
+      --border-subtle: #e4ded3;
+      --border-strong: #cfc6b8;
+      --status-danger: #a83838;
+      --font-serif: "Cormorant Garamond", Georgia, serif;
+      --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "JetBrains Mono", monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100dvh;
+      background: radial-gradient(circle at 50% 0%, #ffffff 0%, var(--bg-canvas) 76%);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      padding: 38px 34px;
+      box-shadow: 0 18px 44px rgba(23, 22, 20, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .brand-header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 10px;
+    }
+
+    .brand-monogram {
+      width: 50px;
+      height: 50px;
+      border-radius: 12px;
+      background: var(--text-primary);
+      color: #f7f4ef;
+      font-family: var(--font-serif);
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--accent-bronze);
+    }
+
+    .brand-eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--accent-bronze);
+    }
+
+    .brand-title {
+      font-family: var(--font-serif);
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      line-height: 1.15;
+    }
+
+    .brand-subtitle {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    .login-form { display: flex; flex-direction: column; gap: 16px; }
+    .field-group { display: flex; flex-direction: column; gap: 7px; }
+
+    .field-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-secondary);
+    }
+
+    .password-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .password-input {
+      width: 100%;
+      padding: 12px 62px 12px 14px;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      color: var(--text-primary);
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      outline: none;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+    }
+
+    .password-input:focus {
+      background: #ffffff;
+      border-color: var(--accent-bronze);
+      box-shadow: 0 0 0 3px rgba(148, 107, 66, 0.14);
+    }
+
+    .toggle-visibility-btn {
+      position: absolute;
+      right: 10px;
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 6px;
+      border-radius: 6px;
+    }
+
+    .toggle-visibility-btn:hover { color: var(--text-primary); }
+
+    .error-banner {
+      display: none;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--status-danger);
+      background: #fef3f2;
+      border: 1px solid #fecdca;
+      border-radius: 8px;
+      padding: 9px 12px;
+    }
+
+    .submit-btn {
+      width: 100%;
+      padding: 12px 18px;
+      border-radius: 10px;
+      border: 1px solid var(--text-primary);
+      background: var(--text-primary);
+      color: #ffffff;
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      transition: background 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .submit-btn:hover:not(:disabled) {
+      background: #2b2824;
+      transform: translateY(-1px);
+      box-shadow: 0 8px 20px rgba(23, 22, 20, 0.15);
+    }
+
+    .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .login-footer {
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border-subtle);
+      padding-top: 16px;
+      line-height: 1.5;
+    }
+
+    .login-footer code { font-family: var(--font-mono); font-size: 11px; }
+  </style>
+</head>
+<body>
+  <main class="login-card" aria-label="Atelier Verve Sign In">
+    <div class="brand-header">
+      <div class="brand-monogram">AV</div>
+      <span class="brand-eyebrow">Private Showroom Access</span>
+      <h1 class="brand-title">Atelier Verve</h1>
+      <p class="brand-subtitle">
+        Enter your access password to open the live personal stylist studio with Julian.
+      </p>
+    </div>
+
+    <form id="loginForm" class="login-form" autocomplete="on">
+      <div class="field-group">
+        <label for="passwordInput" class="field-label">Access Password</label>
+        <div class="password-input-wrap">
+          <input
+            id="passwordInput"
+            name="password"
+            type="password"
+            class="password-input"
+            placeholder="Enter password"
+            autocomplete="current-password"
+            required
+            autofocus
+          />
+          <button
+            id="togglePasswordBtn"
+            type="button"
+            class="toggle-visibility-btn"
+            aria-label="Toggle password visibility"
+          >
+            Show
+          </button>
+        </div>
+      </div>
+
+      <div id="loginError" class="error-banner" role="alert"></div>
+
+      <button id="loginSubmitBtn" type="submit" class="submit-btn">
+        Enter Atelier Studio
+      </button>
+    </form>
+
+    <div class="login-footer">
+      Synthetic demo storefront &bull; Google ADK &amp; <code>gemini-3.8-live</code>
+    </div>
+  </main>
+
+  <script>
+    const loginForm = document.getElementById("loginForm");
+    const passwordInput = document.getElementById("passwordInput");
+    const togglePasswordBtn = document.getElementById("togglePasswordBtn");
+    const loginError = document.getElementById("loginError");
+    const loginSubmitBtn = document.getElementById("loginSubmitBtn");
+
+    togglePasswordBtn.addEventListener("click", () => {
+      const hidden = passwordInput.type === "password";
+      passwordInput.type = hidden ? "text" : "password";
+      togglePasswordBtn.textContent = hidden ? "Hide" : "Show";
+      passwordInput.focus();
+    });
+
+    loginForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      loginError.style.display = "none";
+      const password = passwordInput.value;
+      if (!password) return;
+
+      loginSubmitBtn.disabled = true;
+      loginSubmitBtn.textContent = "Verifying...";
+
+      try {
+        const res = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({ password }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) {
+          throw new Error(data.error || "Invalid password. Please try again.");
+        }
+        window.location.replace("/");
+      } catch (err) {
+        loginError.textContent = err.message || "Authentication failed.";
+        loginError.style.display = "block";
+        loginSubmitBtn.disabled = false;
+        loginSubmitBtn.textContent = "Enter Atelier Studio";
+        passwordInput.select();
+      }
+    });
+  </script>
+</body>
+</html>

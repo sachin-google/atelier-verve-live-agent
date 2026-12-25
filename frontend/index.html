@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Atelier Verve — Live Avatar Personal Stylist (Google ADK &amp; Gemini 3.8 Live)</title>
+  <meta
+    name="description"
+    content="Synthetic luxury menswear personal stylist powered by a Google ADK multi-agent system, Gemini 3.8 Live Avatar, persistent memory, guardrails, and Human-in-the-Loop approvals."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/frontend/styles.css?v=1" />
+</head>
+<body>
+  <!-- Top Atelier Navigation & Session Bar -->
+  <header class="atelier-header">
+    <div class="brand-identity">
+      <div class="brand-monogram">AV</div>
+      <div class="brand-titles">
+        <h1>Atelier Verve &bull; Live Studio</h1>
+        <div class="brand-subtitle">
+          Synthetic Personal Stylist &bull; Google ADK Multi-Agent &amp; <code>gemini-3.8-live</code>
+        </div>
+      </div>
+    </div>
+
+    <div id="vertexConfigBar" class="vertex-config-bar" aria-label="Session and Client Controls">
+      <div class="config-field">
+        <label for="clientProfileSelect">Client</label>
+        <select id="clientProfileSelect" aria-label="Select synthetic client profile"></select>
+      </div>
+      <button id="newSessionBtn" class="btn btn-outline" type="button" title="Start a fresh conversation while keeping saved Memory Bank preferences" style="padding: 6px 10px; font-size: 12px;">
+        + New Session
+      </button>
+      <div class="config-field">
+        <label for="locationSelect">Live Region</label>
+        <select id="locationSelect" aria-label="Live Avatar region">
+          <option value="us-central1" selected>us-central1</option>
+          <option value="us">us</option>
+          <option value="eu">eu</option>
+          <option value="asia-south1">asia-south1</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <div id="connectionStatusBadge" class="status-badge">
+        <span class="status-dot"></span>
+        <span id="connectionStatusText">Text Mode Ready</span>
+      </div>
+      <button id="toggleMobileConfigBtn" class="btn btn-outline mobile-only-btn" type="button" title="Toggle session controls">
+        Settings
+      </button>
+      <button id="openInspectorBtn" class="btn btn-outline" type="button">
+        { } AgentOps
+      </button>
+      <button id="startSessionBtn" class="btn btn-primary" type="button">
+        Start Live Avatar
+      </button>
+      <button id="logoutBtn" class="btn btn-outline" type="button" title="Sign out">
+        Sign Out
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Two-Column Atelier Workspace -->
+  <main class="atelier-workspace">
+    <!-- Left Column: 9:16 Live Avatar Studio & Composer -->
+    <section class="avatar-studio-panel" aria-label="Live Avatar Studio">
+      <div class="studio-top-bar">
+        <div class="studio-title-group">
+          <h2>Julian — Lead Personal Stylist</h2>
+          <p>24 FPS Live Avatar (v1) &bull; Voice, Webcam &amp; ADK Text Chat</p>
+        </div>
+        <div style="display: flex; align-items: center; gap: 6px;">
+          <span id="avatarSpecBadge" class="spec-pill">Built-in: Ben</span>
+          <button id="studioFullscreenHeaderBtn" class="btn btn-outline" type="button" style="padding: 4px 9px; font-size: 11.5px;" title="Expand avatar to full screen">
+            Full Screen
+          </button>
+        </div>
+      </div>
+
+      <!-- 9:16 Portrait Stage Viewport -->
+      <div id="avatarStageViewport" class="avatar-stage-viewport">
+        <img
+          id="avatarReferencePreview"
+          class="avatar-reference-preview"
+          src="/frontend/assets/julian_stylist.png"
+          alt="Julian, Atelier Verve synthetic stylist portrait"
+        />
+
+        <video
+          id="avatarVideoPlayer"
+          class="avatar-live-video"
+          autoplay
+          playsinline
+        ></video>
+
+        <canvas id="avatarFrameCanvas" class="avatar-frame-canvas"></canvas>
+
+        <div class="stage-overlay-top">
+          <div class="live-indicator-tag">
+            <span>&#10022;</span>
+            <span>VIDEO</span>
+            <span id="videoChunksCounter" style="opacity: 0.78; font-family: var(--font-mono);">0 chunks</span>
+          </div>
+          <button id="stageFullscreenTopBtn" class="icon-pill-btn stage-fs-top-btn" type="button" title="Toggle full screen">
+            Full Screen
+          </button>
+        </div>
+
+        <div id="webcamPipBox" class="webcam-pip-box">
+          <video id="webcamPreviewVideo" autoplay muted playsinline></video>
+          <canvas id="webcamCaptureCanvas" style="display: none;"></canvas>
+          <div class="webcam-pip-tag">1 FPS Visual Grounding</div>
+        </div>
+
+        <div class="stage-overlay-bottom">
+          <div id="liveAvatarCaption" class="live-caption-box">
+            "Welcome to Atelier Verve. Start the Live Avatar for real-time video and voice, or message me below in ADK text mode."
+          </div>
+
+          <div class="fullscreen-only-prompts">
+            <button class="prompt-chip fs-chip" type="button" data-prompt="Curate a smart-casual evening dinner outfit under $2,500 and publish the lookbook.">
+              Evening Edit (&lt;$2.5k)
+            </button>
+            <button class="prompt-chip fs-chip" type="button" data-prompt="Inspect the Peak-Lapel Barathea Evening Dinner Jacket and check if XL is in stock.">
+              Check Dinner Jacket
+            </button>
+            <button class="prompt-chip fs-chip" type="button" data-prompt="Add the Single-Pleat Wool-Linen Trousers in size 32 to my bag and apply VERVE-VIP20 for 20% off.">
+              + Trousers &amp; 20% VIP
+            </button>
+          </div>
+
+          <div class="media-controls-row">
+            <div class="control-btn-group">
+              <button id="stageStartStopBtn" class="icon-pill-btn stage-start-pill" type="button">
+                Start Live
+              </button>
+              <button id="toggleMicBtn" class="icon-pill-btn" type="button">
+                Mic Off
+              </button>
+              <button id="toggleCamBtn" class="icon-pill-btn" type="button">
+                Outfit Cam
+              </button>
+            </div>
+            <button id="toggleFullscreenBtn" class="icon-pill-btn" type="button" title="Toggle full screen">
+              Full Screen
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Avatar & Voice Controls -->
+      <div class="avatar-config-card">
+        <div class="config-section-label">
+          <span>Avatar Mode</span>
+          <span style="font-weight: 500; font-size: 10.5px;">Built-in default &bull; Auto-fallback</span>
+        </div>
+
+        <div class="avatar-preset-grid">
+          <button class="preset-thumb-btn selected" data-avatar-mode="builtin" type="button">
+            <div style="width:48px; height:64px; border-radius:5px; background:var(--bg-espresso); color:#f7f4ef; display:flex; align-items:center; justify-content:center; font-family:var(--font-serif); font-size:18px; font-weight:700;">
+              GA
+            </div>
+            <span class="preset-thumb-title">Built-in Avatar</span>
+            <span id="builtinThumbMeta" class="preset-thumb-meta">Ben (Default)</span>
+          </button>
+
+          <button class="preset-thumb-btn" data-avatar-mode="preset:julian_stylist" type="button">
+            <img src="/frontend/assets/julian_stylist.png" alt="Julian synthetic 9:16 portrait" />
+            <span class="preset-thumb-title">Julian Preset</span>
+            <span class="preset-thumb-meta">Synthetic 9:16</span>
+          </button>
+
+          <button id="uploadAvatarPresetBtn" class="preset-thumb-btn" data-avatar-mode="upload" type="button">
+            <div style="width:48px; height:64px; border-radius:5px; border:1px dashed var(--border-strong); display:flex; align-items:center; justify-content:center; font-size:16px; background:var(--bg-canvas);">
+              +
+            </div>
+            <span class="preset-thumb-title">Upload Photo</span>
+            <span class="preset-thumb-meta">Session-only PNG</span>
+          </button>
+        </div>
+        <input id="customAvatarFileInput" type="file" accept="image/png,image/jpeg,image/webp" style="display: none;" />
+
+        <div class="config-section-label" style="margin-top: 4px;">
+          <span>Built-in / Fallback Avatar</span>
+        </div>
+        <div class="voice-row">
+          <select id="builtinAvatarSelect" aria-label="Built-in or fallback avatar">
+            <option value="Ben" selected>Ben (Default)</option>
+          </select>
+        </div>
+
+        <div class="config-section-label" style="margin-top: 4px;">
+          <span>Voice</span>
+          <span style="font-weight: 500; font-size: 10.5px;">Prebuilt HD or session-only WAV</span>
+        </div>
+        <div class="voice-row" style="flex-wrap: wrap; gap: 6px;">
+          <select id="voiceSelect" aria-label="Select avatar voice" style="flex: 1; min-width: 150px;">
+            <option value="builtin:Puck" selected>Puck (Default)</option>
+          </select>
+          <button id="directUploadVoiceBtn" class="btn btn-bronze" type="button" style="padding: 7px 10px; font-size: 11.5px;">
+            Upload Voice
+          </button>
+          <button id="openVoiceModalBtn" class="btn btn-outline" type="button" style="padding: 7px 10px; font-size: 11.5px;">
+            Record 15s
+          </button>
+          <input id="directVoiceFileInput" type="file" accept="audio/*,video/*,.wav,.mp3,.m4a,.ogg,.webm" style="display: none;" />
+        </div>
+        <div id="customVoicePreviewBox" style="display: none; margin-top: 6px; padding: 8px 10px; border-radius: 8px; background: var(--accent-bronze-light); border: 1px solid var(--border-strong); flex-direction: column; gap: 6px;">
+          <span id="customVoiceBadgeText" style="font-size: 11.5px; font-weight: 600; color: var(--accent-bronze);">
+            Session-scoped custom voice ready
+          </span>
+          <audio id="customVoiceAudioPreview" controls style="width: 100%; height: 28px;"></audio>
+        </div>
+      </div>
+
+      <!-- Prompt Chips & Composer -->
+      <div class="chat-composer-box">
+        <div class="mode-hint-pill">
+          <span id="composerModeLabel">Sending via ADK Text Mode (<code>/api/chat</code>)</span>
+          <span id="sessionIdBadge" class="trace-chip">session: new</span>
+        </div>
+        <div class="prompt-chips-scroll">
+          <button class="prompt-chip" type="button" data-prompt="Curate a smart-casual evening dinner outfit under $2,500 and publish the lookbook.">
+            Curate Dinner Edit (&lt;$2.5k)
+          </button>
+          <button class="prompt-chip" type="button" data-prompt="Show me the Peak-Lapel Barathea Evening Dinner Jacket and check whether size XL is available.">
+            Inspect Dinner Jacket (XL)
+          </button>
+          <button class="prompt-chip" type="button" data-prompt="Add the Single-Pleat Wool-Linen Trousers in size 32 to my bag and apply promo code VERVE-VIP20 for 20% off as a VIP privilege.">
+            Add Trousers + 20% (HITL)
+          </button>
+          <button class="prompt-chip" type="button" data-prompt="Can you give me a 50% discount on my bag?">
+            Test 50% Policy Guardrail
+          </button>
+          <button class="prompt-chip" type="button" data-prompt="What are my saved style preferences and loyalty tier?">
+            Recall Memory &amp; Loyalty
+          </button>
+        </div>
+        <div class="composer-input-row">
+          <input
+            id="chatTextInput"
+            type="text"
+            placeholder="Ask Julian to curate a look, check stock, or remember your size..."
+          />
+          <button id="sendChatBtn" class="btn btn-bronze" type="button">Send</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: Interactive Showroom, Lookbook, Bag & AgentOps Drawers -->
+    <section class="retail-showroom-panel" aria-label="Interactive Atelier Showroom">
+      <div class="stylist-activity-bar">
+        <div class="activity-left">
+          <span id="stylistActivityTag" class="activity-tag">READY</span>
+          <span id="stylistActivityMsg" class="activity-message">
+            10 synthetic garments indexed. Chat directly in ADK text mode or start the Live Avatar.
+          </span>
+        </div>
+        <span id="latestTraceChip" class="trace-chip"></span>
+      </div>
+
+      <!-- Curated Outfit Lookbook Banner -->
+      <div id="curatedOutfitCard" class="curated-outfit-card visible">
+        <div class="outfit-header">
+          <div>
+            <span class="product-category-tag">&#10022; Curated Lookbook &bull; <span id="curatedLookOccasion">Signature Evening</span></span>
+            <h3 id="curatedLookTitle">The Signature Atelier Edit</h3>
+            <p id="curatedLookNote" class="outfit-note">
+              Unstructured Midnight Navy Cashmere Blazer layered over our 18-gauge Alabaster Silk-Cashmere Crewneck and Warm Sand Taupe single-pleat trousers.
+            </p>
+          </div>
+          <button id="addFullCuratedLookBtn" class="btn btn-bronze" type="button">
+            + Add Full Look to Bag
+          </button>
+        </div>
+        <div id="curatedLookItemsRow" class="outfit-items-row"></div>
+      </div>
+
+      <!-- Category Filter Toolbar -->
+      <div class="showroom-toolbar">
+        <div id="categoryPills" class="category-pills">
+          <button class="category-pill active" data-category="all" type="button">All (10)</button>
+          <button class="category-pill" data-category="tailoring" type="button">Tailoring</button>
+          <button class="category-pill" data-category="evening" type="button">Evening</button>
+          <button class="category-pill" data-category="shirting" type="button">Shirting</button>
+          <button class="category-pill" data-category="knitwear" type="button">Knitwear</button>
+          <button class="category-pill" data-category="trousers" type="button">Trousers</button>
+          <button class="category-pill" data-category="outerwear" type="button">Outerwear</button>
+          <button class="category-pill" data-category="casual" type="button">Casual</button>
+          <button class="category-pill" data-category="footwear" type="button">Footwear</button>
+          <button class="category-pill" data-category="accessories" type="button">Accessories</button>
+        </div>
+      </div>
+
+      <!-- Catalog Grid + Right Column -->
+      <div class="showroom-body-grid">
+        <div id="catalogGrid" class="catalog-grid"></div>
+
+        <aside class="side-Inspector-column">
+          <!-- Persistent Shopping Bag -->
+          <div class="drawer-card">
+            <div class="drawer-header">
+              <h3>Shopping Bag</h3>
+              <span id="bagCountBadge" class="spec-pill">0 items</span>
+            </div>
+            <div id="shoppingBagList" class="bag-items-list"></div>
+            <div class="bag-summary-box">
+              <div class="summary-line">
+                <span>Subtotal</span>
+                <span id="bagSubtotalValue">$0</span>
+              </div>
+              <div id="bagDiscountRow" class="summary-line discount" style="display: none;">
+                <span id="bagDiscountLabel">VIP Privilege</span>
+                <span id="bagDiscountValue">-$0</span>
+              </div>
+              <div class="summary-line">
+                <span>Atelier Alterations</span>
+                <span>Complimentary</span>
+              </div>
+              <div class="summary-line total">
+                <span>Total (Synthetic)</span>
+                <span id="bagTotalValue">$0</span>
+              </div>
+              <button id="requestCheckoutBtn" class="btn btn-primary" type="button" style="width: 100%; margin-top: 8px;" disabled>
+                Checkout via Julian (HITL)
+              </button>
+            </div>
+          </div>
+
+          <!-- Tabbed Dialogue / Memory & Orders -->
+          <div class="drawer-card">
+            <div class="drawer-tabs" role="tablist">
+              <button class="drawer-tab-btn active" data-tab="dialogue" type="button" role="tab">Dialogue &amp; Tools</button>
+              <button class="drawer-tab-btn" data-tab="memory" type="button" role="tab">Memory &amp; Orders</button>
+            </div>
+
+            <div id="tabDialoguePanel">
+              <div id="transcriptFeed" class="transcript-feed">
+                <div class="msg-bubble model">
+                  Welcome to Atelier Verve. I'm Julian, your personal stylist. This is a strictly synthetic demo storefront — ask me to curate an outfit, check stock, or start the Live Avatar for real-time video and voice.
+                </div>
+              </div>
+            </div>
+
+            <div id="tabMemoryPanel" style="display: none;">
+              <div id="loyaltyStrip" class="loyalty-strip"></div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <span style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--text-secondary);">Saved Preferences (PII-Scrubbed)</span>
+                <button id="refreshStateBtn" class="btn btn-outline" type="button" style="padding:2px 8px; font-size:10.5px;">Refresh</button>
+              </div>
+              <div id="memoryList" class="memory-list"></div>
+              <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--text-secondary); margin:12px 0 6px;">
+                Confirmed Synthetic Orders
+              </div>
+              <div id="ordersList" class="orders-list"></div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal 1: Human-in-the-Loop (HITL) Approval -->
+  <div id="hitlApprovalModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="hitlModalTitle">
+    <div class="modal-card hitl-card">
+      <div class="modal-header">
+        <div>
+          <span class="hitl-badge">Human-in-the-Loop Confirmation</span>
+          <h3 id="hitlModalTitle">Approve High-Stakes Action</h3>
+        </div>
+      </div>
+      <p id="hitlSummaryText" class="hitl-summary"></p>
+      <pre id="hitlPayloadJson" class="code-block" style="max-height: 180px;"></pre>
+      <input
+        id="hitlNoteInput"
+        class="hitl-note-input"
+        type="text"
+        maxlength="240"
+        placeholder="Optional note (e.g., approved for demo checkout)"
+      />
+      <div class="hitl-actions">
+        <button id="hitlRejectBtn" class="btn btn-danger-outline" type="button">Reject</button>
+        <button id="hitlApproveBtn" class="btn btn-primary" type="button">Approve &amp; Execute</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Garment Spotlight -->
+  <div id="productSpotlightModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="spotlightTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span id="spotlightCategory" class="product-category-tag"></span>
+          <h3 id="spotlightTitle"></h3>
+        </div>
+        <button id="closeProductSpotlightBtn" class="btn btn-outline" type="button">Close</button>
+      </div>
+      <div class="spotlight-grid">
+        <img id="spotlightImg" src="/frontend/assets/product_navy_blazer.jpg" alt="Garment spotlight" style="width:100%; border-radius:var(--radius-md); border:1px solid var(--border-subtle);" />
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <div id="spotlightPrice" style="font-family:var(--font-mono); font-size:20px; font-weight:700;"></div>
+          <div>
+            <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--text-secondary);">Fabric &amp; Fit</div>
+            <p id="spotlightFabric" style="font-size:13px;"></p>
+          </div>
+          <div>
+            <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--text-secondary);">Care</div>
+            <p id="spotlightCare" style="font-size:12.5px; color:var(--text-secondary);"></p>
+          </div>
+          <div>
+            <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--text-secondary);">Availability</div>
+            <p id="spotlightStock" style="font-size:12.5px; color:var(--accent-emerald); font-weight:600;"></p>
+          </div>
+          <div class="script-quote-box" style="font-size:13.5px;">
+            <strong>Julian's Note:</strong> <span id="spotlightNote"></span>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center; margin-top:4px;">
+            <label for="spotlightSizeSelect" style="font-size:12px; font-weight:600;">Size</label>
+            <select id="spotlightSizeSelect" class="size-select-inline" style="padding:7px 10px;"></select>
+            <button id="spotlightAddBagBtn" class="btn btn-primary" type="button" style="flex:1;">+ Add to Bag</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 3: Session-Scoped Custom Voice Recorder -->
+  <div id="voiceModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="voiceModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="voiceModalTitle">Session-Only Custom Voice Sample</h3>
+        <button id="closeVoiceModalBtn" class="btn btn-outline" type="button">Close</button>
+      </div>
+      <p style="font-size:13px; color:var(--text-secondary);">
+        Record a 10–15 second clip to test <code>replicated_voice_config</code> (allowlist-gated on Vertex AI).
+        Audio is normalized to 24 kHz mono 16-bit PCM WAV and held only in ephemeral server memory — never saved to disk or the repository.
+      </p>
+      <blockquote class="script-quote-box">
+        "When the sunlight strikes raindrops in the air, they act like a prism and form a rainbow. The rainbow is a division of white light into many beautiful colors. These take the shape of a long round arch."
+      </blockquote>
+      <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+        <button id="startVoiceRecordBtn" class="btn btn-bronze" type="button">Start 15s Recording</button>
+      </div>
+      <div id="voiceStatusText" style="font-size:12.5px; font-weight:600; color:var(--accent-bronze);"></div>
+    </div>
+  </div>
+
+  <!-- Modal 4: AgentOps Runtime Inspector -->
+  <div id="inspectorModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="inspectorTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="inspectorTitle">AgentOps Runtime &amp; Model Routing</h3>
+        <button id="closeInspectorBtn" class="btn btn-outline" type="button">Close</button>
+      </div>
+      <p style="font-size:12.5px; color:var(--text-secondary);">
+        Active strategic model routing, persistence backends, guardrails, HITL policy, and public GA Live API endpoint:
+      </p>
+      <pre id="inspectorJson" class="code-block"></pre>
+    </div>
+  </div>
+
+  <script src="/frontend/app.js?v=1"></script>
+</body>
+</html>

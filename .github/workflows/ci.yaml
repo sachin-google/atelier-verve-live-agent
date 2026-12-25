@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-and-tests:
+    name: Lint, Typecheck, Hygiene & Offline Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.12.1"
+          enable-cache: true
+
+      - name: Set up Python 3.12
+        run: uv python install 3.12
+
+      - name: Install dependencies
+        run: uv sync --python 3.12 --frozen --all-extras --dev
+
+      - name: Ruff lint
+        run: uv run ruff check app tests evals scripts
+
+      - name: Ruff format check
+        run: uv run ruff format --check app tests evals scripts
+
+      - name: Type check (ty)
+        run: uv run ty check app
+
+      - name: Spell check (codespell)
+        run: uv run codespell app tests evals scripts docs README.md deployment
+
+      - name: Public hygiene & secret scan
+        run: uv run python scripts/check_public_hygiene.py
+
+      - name: Validate strict JSON schemas
+        run: uv run python scripts/export_schemas.py --check
+
+      - name: Run offline pytest suite (incl. golden evalset validation)
+        run: uv run pytest -m "not live" -v
+
+  terraform-validate:
+    name: Terraform Format & Validate
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: deployment/terraform
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.10.5"
+
+      - name: Terraform fmt check
+        run: terraform fmt -check -recursive
+
+      - name: Terraform init (no backend)
+        run: terraform init -backend=false
+
+      - name: Terraform validate
+        run: terraform validate
+
+  docker-build:
+    name: Container Image Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build production Docker image
+        run: docker build --tag atelier-verve-live-agent:ci .

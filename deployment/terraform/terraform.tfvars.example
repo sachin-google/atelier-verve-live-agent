@@ -1,0 +1,20 @@
+# Copy to terraform.tfvars (gitignored) and replace placeholder values.
+project_id      = "your-gcp-project-id"
+region          = "us-central1"
+service_name    = "atelier-verve-live-agent"
+container_image = "us-central1-docker.pkg.dev/your-gcp-project-id/atelier-verve/atelier-verve-live-agent:latest"
+
+firestore_database      = "atelier-verve"
+model_armor_template_id = "atelier-verve-guardrail"
+
+min_instances        = 0
+max_instances        = 3
+invoker_iam_disabled = true
+
+# Optional: reuse an existing Vertex AI Agent Engine numeric ID instead of creating one.
+# agent_engine_id = "1234567890123456789"
+
+# Optional: enable keyless GitHub Actions Workload Identity Federation.
+# enable_github_wif       = true
+# github_repository_owner = "your-github-username"
+# github_repository_name  = "atelier-verve-live-agent"
